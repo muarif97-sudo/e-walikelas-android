@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>E-Wali Kelas (Khusus Admin)</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root { --primary: #2563eb; --primary-dark: #1e40af; --sidebar: #1e3a8a; --bg: #f3f4f6; --text: #1f2937; --card: #ffffff; --border: #e5e7eb; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { display: flex; height: 100vh; background-color: var(--bg); color: var(--text); overflow: hidden; }
+        .sidebar { width: 250px; background-color: var(--sidebar); color: white; display: flex; flex-direction: column; z-index: 10; box-shadow: 2px 0 8px rgba(0,0,0,0.15); }
+        .sidebar-header { padding: 20px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .nav-btn { padding: 15px 20px; background: none; border: none; color: white; text-align: left; font-size: 1rem; cursor: pointer; transition: 0.2s; border-left: 4px solid transparent; }
+        .nav-btn:hover, .nav-btn.active { background-color: var(--primary); border-left-color: #60a5fa; font-weight: bold; }
+        .main-content { flex: 1; padding: 20px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+        .section { display: none; animation: fadeIn 0.3s ease; }
+        .section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .card { background: var(--card); border-radius: 10px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .card-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--bg); padding-bottom: 12px; margin-bottom: 20px; }
+        .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 6px; border: 1px solid var(--border); }
+        table { width: 100%; border-collapse: collapse; min-width: 700px; font-size: 0.9rem; }
+        th, td { border: 1px solid var(--border); padding: 12px 10px; text-align: left; }
+        th { background: #f8fafc; color: var(--sidebar); font-weight: 600; white-space: nowrap; }
+        tr:hover { background: #f1f5f9; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; outline: none; }
+        input:focus, select:focus { border-color: var(--primary); }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 15px; }
+        .btn { padding: 12px 20px; border: none; border-radius: 6px; font-size: 0.95rem; cursor: pointer; font-weight: bold; color: white; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-primary { background: var(--primary); width: 100%; }
+        .btn-pdf { background: #dc2626; font-size: 0.85rem; padding: 8px 15px; }
+        .btn-danger { background: #ef4444; padding: 6px 12px; font-size: 0.8rem; }
+        .cover { text-align: center; padding: 40px 20px; }
+        .badge { display: inline-block; background: var(--sidebar); color: white; padding: 8px 25px; border-radius: 50px; margin-top: 20px; }
+        #sync-status { background: #fef08a; color: #854d0e; padding: 10px; text-align: center; font-weight: bold; font-size: 0.9rem; position: sticky; top: 0; z-index: 100; border-radius: 0 0 10px 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-top: -20px; margin-bottom: 20px; }
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            .sidebar { width: 100%; flex-direction: row; overflow-x: auto; padding: 0; }
+            .sidebar-header { display: none; }
+            .nav-btn { flex: 0 0 auto; padding: 15px 20px; border-left: none; border-bottom: 3px solid transparent; }
+            .nav-btn:hover, .nav-btn.active { border-left: none; border-bottom-color: #60a5fa; background: transparent; color: #60a5fa; }
+        }
+        .mode-cetak { width: 1122px !important; max-width: none !important; background: white; padding: 20px; margin: 0 !important; }
+        .mode-cetak .btn-pdf, .mode-cetak .aksi-kolom { display: none !important; }
+        .mode-cetak input, .mode-cetak select { border: none !important; background: transparent; appearance: none; padding: 0; color: black !important; font-weight: bold; opacity: 1 !important; }
+        .mode-cetak .table-responsive { overflow: visible !important; border: none; }
+    </style>
+</head>
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-header"><h2>E-Wali Kelas</h2><p>ADMIN</p></div>
+        <button class="nav-btn active" data-tab="cover" onclick="switchTab('cover', this)">Sampul</button>
+        <button class="nav-btn" data-tab="presensi" onclick="switchTab('presensi', this)">Presensi</button>
+        <button class="nav-btn" data-tab="catatan" onclick="switchTab('catatan', this)">Catatan</button>
+        <button class="nav-btn" data-tab="keuangan" onclick="switchTab('keuangan', this)">Keuangan</button>
+    </nav>
+
+    <main class="main-content">
+        <div id="sync-status">🟢 Status: Menghubungkan ke Server...</div>
+
+        <!-- COVER -->
+        <section id="cover" class="section active area-cetak">
+            <div class="card cover">
+                <h1>SMPN 2 PADARINCANG</h1>
+                <h2>KELAS 7 D (Mode Admin)</h2>
+                <h3>Buku Administrasi Wali Kelas</h3>
+                <div class="badge">Wali Kelas: MU'ARIF, S. Pd.</div>
+            </div>
+        </section>
+
+        <!-- PRESENSI -->
+        <section id="presensi" class="section area-cetak">
+            <div class="card">
+                <div class="card-header"><h3>Input Presensi Harian</h3></div>
+                <div class="form-grid">
+                    <div><label>Tanggal Absen:</label><input type="date" id="tgl-presensi" required></div>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead><tr><th width="5%">No</th><th>Nama Lengkap</th><th>Harian (H/S/I/A)</th></tr></thead>
+                        <tbody id="tbody-presensi"></tbody>
+                    </table>
+                </div>
+                <button class="btn btn-primary" style="margin-top:15px;" onclick="simpanPresensi()">💾 Simpan Kehadiran (Ke Cloud)</button>
+            </div>
+            <div class="card" id="area-rekap-presensi">
+                <div class="card-header"><h3>Rekapitulasi Kehadiran</h3></div>
+                <div class="table-responsive">
+                    <table>
+                        <thead><tr><th>No</th><th>Nama Lengkap</th><th style="color:green">H</th><th style="color:orange">S</th><th style="color:blue">I</th><th style="color:red">A</th></tr></thead>
+                        <tbody id="tbody-rekap"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- CATATAN -->
+        <section id="catatan" class="section area-cetak">
+            <div class="card">
+                <div class="card-header"><h3>Jurnal Catatan Siswa</h3></div>
+                <div class="form-grid">
+                    <div><label>Nama</label><select id="catatan-nama"></select></div>
+                    <div><label>Tanggal</label><input type="date" id="catatan-tgl"></div>
+                    <div><label>Jenis</label><select id="catatan-jenis"><option>Pelanggaran</option><option>Penghargaan</option></select></div>
+                    <div><label>Keterangan</label><input type="text" id="catatan-ket" placeholder="Cth: Terlambat..."></div>
+                </div>
+                <button class="btn btn-primary" onclick="tambahCatatan()">+ Tambah Catatan</button>
+                <div class="table-responsive" style="margin-top: 20px;">
+                    <table>
+                        <thead><tr><th>Tanggal</th><th>Nama Siswa</th><th>Jenis</th><th>Keterangan</th><th class="aksi-kolom">Aksi</th></tr></thead>
+                        <tbody id="tbody-catatan"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- KEUANGAN -->
+        <section id="keuangan" class="section area-cetak">
+            <div class="card">
+                <div class="card-header"><h3>Buku Keuangan Kelas</h3></div>
+                <div style="display:flex; gap:10px; margin-bottom: 15px;">
+                    <button class="btn" style="background:#10b981; flex:1;" onclick="setBuku('Kas')">Buku Kas</button>
+                    <button class="btn" style="background:#3b82f6; flex:1;" onclick="setBuku('Tabungan')">Buku Tabungan</button>
+                </div>
+                <h4 id="judul-uang" style="margin-bottom:10px;">Input Buku Kas</h4>
+                <div class="form-grid">
+                    <div><label>Nama</label><select id="uang-nama"><option value="KAS KELAS">Semua / Kas Kelas</option></select></div>
+                    <div><label>Tanggal</label><input type="date" id="uang-tgl"></div>
+                    <div><label>Jenis</label><select id="uang-jenis"><option>Pemasukan (+)</option><option>Pengeluaran (-)</option></select></div>
+                    <div><label>Nominal (Rp)</label><input type="number" id="uang-nom" placeholder="5000"></div>
+                </div>
+                <button class="btn btn-primary" onclick="tambahUang()">+ Simpan Transaksi</button>
+                <div class="table-responsive" style="margin-top: 20px;">
+                    <table>
+                        <thead><tr><th>Tanggal</th><th>Buku</th><th>Nama</th><th>Jenis</th><th>Nominal</th><th class="aksi-kolom">Aksi</th></tr></thead>
+                        <tbody id="tbody-keuangan"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const API_URL = "https://script.google.com/macros/s/AKfycbyuNJdziho34Yosx_XDqXO1dktkSCdx2in5FGAlaGjgC1Ij535DHCkC9vKIaM25Kzsc/exec";
+        
+        const daftarSiswa = [
+            "AFDAL LADI RAMADAN", "ALIFAH INDAH RAMADINA", "ALISA SAPUTRI", "ANWAR", "ASEP NURIMAN", 
+            "BILQIS FEBRIYANTI", "CANTIKA WIBAWA", "EGI ZIOVAN PUTRA", "ERDIN ARDIANSYAH", "JASTARI", 
+            "JENNY AULIA ASYIFA", "MAHARANI ARI PUTRI", "MUHAMAD FAHRI HUSNI", "MUHAMAD HIZBU NASRI", 
+            "MUHAMMAD RIDWAN", "MUHAMAD JIDAN MAULANA", "MUHAMAD KHOIRUL HUDA", "MUHAMAD RIFKI AFRIJA", 
+            "MUHAMMAD AZRIL HANAP", "MUHAMMAD SAHBANI", "RAFA ARDI YANSAH", "MUHAMMAD RIZKI RIANSYAH", 
+            "RIFKI", "RISMA AGUSTINA", "SAFIRA", "SANTI", "SELA", "SITI AISYAH", "SITI FAJRIAH", 
+            "SITI MUSDALIFAH", "SRI WAZILLAHAYUNI", "WILDAN FAZAR AZANI"
+        ];
+
+        let dataCatatan = JSON.parse(localStorage.getItem('catatan_7d_v4')) || [];
+        let dataKeuangan = JSON.parse(localStorage.getItem('keuangan_7d_v4')) || [];
+        let dataPresensi = JSON.parse(localStorage.getItem('presensi_7d_v4')) || [];
+        let tipeBuku = 'Kas';
+
+        function setStatus(msg, warna) {
+            const st = document.getElementById('sync-status');
+            st.innerText = msg;
+            st.style.background = warna === 'hijau' ? '#bbf7d0' : (warna === 'kuning' ? '#fef08a' : '#fecaca');
+            st.style.color = warna === 'hijau' ? '#166534' : (warna === 'kuning' ? '#854d0e' : '#991b1b');
+        }
+
+        async function ambilDataCloud() {
+            setStatus("⏳ Sedang menyinkronkan data dengan Google Sheets...", 'kuning');
+            try {
+                let res = await fetch(API_URL);
+                let data = await res.json();
+                
+                if(data['catatan_7d_v4']) { dataCatatan = JSON.parse(data['catatan_7d_v4']); localStorage.setItem('catatan_7d_v4', JSON.stringify(dataCatatan)); }
+                if(data['keuangan_7d_v4']) { dataKeuangan = JSON.parse(data['keuangan_7d_v4']); localStorage.setItem('keuangan_7d_v4', JSON.stringify(dataKeuangan)); }
+                if(data['presensi_7d_v4']) { dataPresensi = JSON.parse(data['presensi_7d_v4']); localStorage.setItem('presensi_7d_v4', JSON.stringify(dataPresensi)); }
+                
+                renderAplikasi();
+                setStatus("✅ Data tersinkron dengan Cloud (Google Sheets).", 'hijau');
+            } catch (e) {
+                renderAplikasi();
+                setStatus("⚠️ Gagal mengambil data Cloud. Menggunakan data lokal (Offline).", 'kuning');
+            }
+        }
+
+        async function simpanKeCloud(key, value) {
+            setStatus("⏳ Menyimpan perubahan ke Cloud...", 'kuning');
+            try {
+                await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ key: key, value: value })
+                });
+                setStatus("✅ Perubahan berhasil disimpan ke Cloud.", 'hijau');
+            } catch (e) {
+                setStatus("❌ Gagal menyimpan ke Cloud! (Data tersimpan di perangkat offline)", 'merah');
+            }
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g, tag => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[tag]));
+        }
+
+        window.onload = () => {
+            ambilDataCloud(); // Memanggil cloud saat pertama dibuka
+            const elTgl = document.getElementById('tgl-presensi');
+            elTgl.valueAsDate = new Date();
+            elTgl.addEventListener('change', muatDataPresensi);
+        };
+
+        function renderAplikasi() {
+            let presensiHTML = '', rekapHTML = '', opsi = '';
+            const opsiH = `<select class="absen-val"><option value="H">Hadir</option><option value="S">Sakit</option><option value="I">Izin</option><option value="A">Alpa</option></select>`;
+            
+            daftarSiswa.forEach((nama, i) => {
+                presensiHTML += `<tr data-index="${i}"><td>${i+1}</td><td>${nama}</td><td>${opsiH}</td></tr>`;
+                rekapHTML += `<tr><td>${i+1}</td><td><b>${nama}</b></td><td id="rek-h-${i}">0</td><td id="rek-s-${i}">0</td><td id="rek-i-${i}">0</td><td id="rek-a-${i}">0</td></tr>`;
+                opsi += `<option value="${nama}">${nama}</option>`;
+            });
+
+            document.getElementById('tbody-presensi').innerHTML = presensiHTML;
+            document.getElementById('tbody-rekap').innerHTML = rekapHTML;
+            document.getElementById('catatan-nama').innerHTML = opsi;
+            document.getElementById('uang-nama').innerHTML = `<option value="KAS KELAS">Semua / Kas Kelas</option>` + opsi;
+
+            renderCatatan();
+            renderKeuangan();
+            hitungRekapPresensi();
+            muatDataPresensi();
+        }
+
+        function switchTab(tabId, btn) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            const targetSection = document.getElementById(tabId);
+            if (targetSection) targetSection.classList.add('active');
+            const activeBtn = btn || document.querySelector(`.nav-btn[data-tab="${tabId}"]`);
+            if (activeBtn) activeBtn.classList.add('active');
+        }
+
+        // --- CORE LOGIC DENGAN SYNC ---
+        function muatDataPresensi() {
+            const tglDipilih = document.getElementById('tgl-presensi').value;
+            const dataTersimpan = dataPresensi.find(p => p.tgl === tglDipilih);
+            document.querySelectorAll('#tbody-presensi tr').forEach((row, index) => {
+                row.querySelector('.absen-val').value = (dataTersimpan && dataTersimpan.data[index]) ? dataTersimpan.data[index] : 'H';
+            });
+        }
+
+        function simpanPresensi() {
+            const tgl = document.getElementById('tgl-presensi').value;
+            if(!tgl) return alert("Pilih tanggal!");
+            const indexAda = dataPresensi.findIndex(p => p.tgl === tgl);
+            let absenHariIni = Array.from(document.querySelectorAll('.absen-val')).map(s => s.value);
+
+            if(indexAda >= 0) { dataPresensi[indexAda].data = absenHariIni; } 
+            else { dataPresensi.push({ tgl: tgl, data: absenHariIni }); }
+
+            localStorage.setItem('presensi_7d_v4', JSON.stringify(dataPresensi));
+            hitungRekapPresensi();
+            simpanKeCloud('presensi_7d_v4', dataPresensi); // Trigger Cloud
+        }
+
+        function hitungRekapPresensi() {
+            let rekap = Array(32).fill().map(() => ({ H:0, S:0, I:0, A:0 }));
+            dataPresensi.forEach(hari => hari.data.forEach((st, idx) => { if(rekap[idx][st] !== undefined) rekap[idx][st]++; }));
+            rekap.forEach((hasil, i) => {
+                document.getElementById(`rek-h-${i}`).innerText = hasil.H; document.getElementById(`rek-s-${i}`).innerText = hasil.S;
+                document.getElementById(`rek-i-${i}`).innerText = hasil.I; document.getElementById(`rek-a-${i}`).innerText = hasil.A;
+            });
+        }
+
+        function tambahCatatan() {
+            const n = document.getElementById('catatan-nama').value, t = document.getElementById('catatan-tgl').value;
+            const j = document.getElementById('catatan-jenis').value, k = document.getElementById('catatan-ket').value;
+            if(!t || !k) return alert("Isi tanggal & keterangan!");
+            dataCatatan.push({ id: Date.now(), nama: n, tgl: t, jenis: j, ket: k });
+            localStorage.setItem('catatan_7d_v4', JSON.stringify(dataCatatan));
+            document.getElementById('catatan-ket').value = '';
+            renderCatatan();
+            simpanKeCloud('catatan_7d_v4', dataCatatan);
+        }
+
+        function hapusCatatan(id) {
+            dataCatatan = dataCatatan.filter(item => item.id !== id);
+            localStorage.setItem('catatan_7d_v4', JSON.stringify(dataCatatan));
+            renderCatatan();
+            simpanKeCloud('catatan_7d_v4', dataCatatan);
+        }
+
+        function renderCatatan() {
+            let buf = dataCatatan.length ? '' : '<tr><td colspan="5" align="center">Belum ada data</td></tr>';
+            dataCatatan.slice().reverse().forEach(c => {
+                buf += `<tr><td>${c.tgl}</td><td><b>${c.nama}</b></td><td style="color:${c.jenis==='Pelanggaran'?'red':'green'}">${c.jenis}</td>
+                <td>${escapeHTML(c.ket)}</td><td class="aksi-kolom"><button class="btn btn-danger" onclick="hapusCatatan(${c.id})">Hapus</button></td></tr>`;
+            });
+            document.getElementById('tbody-catatan').innerHTML = buf;
+        }
+
+        function setBuku(j) { tipeBuku = j; document.getElementById('judul-uang').innerText = 'Input Buku ' + j; }
+
+        function tambahUang() {
+            const n = document.getElementById('uang-nama').value, t = document.getElementById('uang-tgl').value;
+            const j = document.getElementById('uang-jenis').value, nom = document.getElementById('uang-nom').value;
+            if(!t || !nom) return alert("Isi form!");
+            dataKeuangan.push({ id: Date.now(), buku: tipeBuku, nama: n, tgl: t, jenis: j.includes('Pemasukan')?'Masuk':'Keluar', nominal: parseInt(nom) });
+            localStorage.setItem('keuangan_7d_v4', JSON.stringify(dataKeuangan));
+            document.getElementById('uang-nom').value = '';
+            renderKeuangan();
+            simpanKeCloud('keuangan_7d_v4', dataKeuangan);
+        }
+
+        function hapusUang(id) {
+            dataKeuangan = dataKeuangan.filter(item => item.id !== id);
+            localStorage.setItem('keuangan_7d_v4', JSON.stringify(dataKeuangan));
+            renderKeuangan();
+            simpanKeCloud('keuangan_7d_v4', dataKeuangan);
+        }
+
+        function renderKeuangan() {
+            let buf = dataKeuangan.length ? '' : '<tr><td colspan="6" align="center">Belum ada data</td></tr>';
+            dataKeuangan.slice().reverse().forEach(u => {
+                let m = u.jenis === 'Masuk', w = m ? 'green' : 'red';
+                buf += `<tr><td>${u.tgl}</td><td><b>${u.buku}</b></td><td>${escapeHTML(u.nama)}</td><td style="color:${w}">${u.jenis}</td>
+                <td style="color:${w}; font-weight:bold;">${m?'+':'-'} Rp ${u.nominal.toLocaleString('id-ID')}</td>
+                <td class="aksi-kolom"><button class="btn btn-danger" onclick="hapusUang(${u.id})">Hapus</button></td></tr>`;
+            });
+            document.getElementById('tbody-keuangan').innerHTML = buf;
+        }
+    </script>
+</body>
+</html>
