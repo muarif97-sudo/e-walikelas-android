@@ -1,0 +1,8 @@
+{
+  "appId": "id.sch.smpn2padarincang.ewalikelas",
+  "appName": "E-Wali Kelas",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
